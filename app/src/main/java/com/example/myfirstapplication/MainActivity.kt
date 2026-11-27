@@ -1,11 +1,19 @@
 package com.example.myfirstapplication
 
+import android.Manifest
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -23,10 +31,7 @@ import com.example.myfirstapplication.ui.viewmodel.EscapeViewModel
 import com.example.myfirstapplication.ui.viewmodel.HomeViewModel
 import com.example.myfirstapplication.ui.viewmodel.WeatherViewModel
 
-import android.util.Log
-
 private fun NavController.openWeather(lat: Double, lon: Double, name: String) {
-    Log.d("Hava", "Tıklandı: $name")
     navigate("weather/$lat/$lon/${Uri.encode(name)}")
 }
 
@@ -43,10 +48,30 @@ class MainActivity : ComponentActivity() {
                         val viewModel: HomeViewModel = viewModel()
                         val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+                        // Kullanıcı butona bastıysa ve izin yine reddedildiyse
+                        // (kalıcı ret) uygulama ayarlarını aç
+                        var askedFromButton by remember { mutableStateOf(false) }
+                        val permissionLauncher = rememberLauncherForActivityResult(
+                            ActivityResultContracts.RequestPermission()
+                        ) { granted ->
+                            viewModel.onPermissionResult(granted)
+                            if (!granted && askedFromButton) openAppSettings()
+                            askedFromButton = false
+                        }
+
+                        LaunchedEffect(Unit) {
+                            if (viewModel.shouldRequestPermission()) {
+                                permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                            }
+                        }
+
                         HomeScreen(
                             uiState = uiState,
-                            myLocation = HomeViewModel.MY_LOCATION,
                             onSearchClick = { navController.navigate("search") },
+                            onUseMyLocation = {
+                                askedFromButton = true
+                                permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                            },
                             onEscapeClick = { navController.navigate("escape") },
                             onCityClick = { city: FavoriteCity ->
                                 navController.openWeather(city.latitude, city.longitude, city.name)
@@ -76,12 +101,15 @@ class MainActivity : ComponentActivity() {
                         val viewModel: EscapeViewModel = viewModel()
                         val uiState by viewModel.uiState.collectAsStateWithLifecycle()
                         val filter by viewModel.filter.collectAsStateWithLifecycle()
+                        val mode by viewModel.mode.collectAsStateWithLifecycle()
 
                         EscapeScreen(
                             uiState = uiState,
                             filter = filter,
+                            mode = mode,
                             originName = viewModel.originName,
                             onFilterChange = viewModel::setFilter,
+                            onModeChange = viewModel::setMode,
                             onOptionClick = { d ->
                                 navController.openWeather(d.latitude, d.longitude, d.name)
                             },
@@ -118,5 +146,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun openAppSettings() {
+        startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                .setData(Uri.fromParts("package", packageName, null))
+        )
     }
 }

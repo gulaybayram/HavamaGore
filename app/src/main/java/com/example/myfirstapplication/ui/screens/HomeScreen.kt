@@ -2,6 +2,7 @@ package com.example.myfirstapplication.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +26,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,13 +53,14 @@ import androidx.compose.foundation.clickable
 @Composable
 fun HomeScreen(
     uiState: HomeUiState,
-    myLocation: FavoriteCity,
     onSearchClick: () -> Unit,
+    onUseMyLocation: () -> Unit,
     onEscapeClick: () -> Unit,
     onCityClick: (FavoriteCity) -> Unit,
     onRetry: () -> Unit
 ) {
     val myWeather = uiState.myLocation
+    val myLocation = uiState.location
     val condition = myWeather?.let { WeatherCondition.fromCode(it.current.weatherCode) }
     val isDay = myWeather?.current?.isDay != 0
 
@@ -90,8 +93,12 @@ fun HomeScreen(
             when {
                 myWeather != null -> MyLocationCard(
                     city = myLocation,
+                    isDefault = uiState.isDefaultLocation,
+                    isLocating = uiState.isLocating,
+                    locationMessage = uiState.locationMessage,
                     weather = myWeather,
-                    onClick = { onCityClick(myLocation) }
+                    onClick = { onCityClick(myLocation) },
+                    onUseMyLocation = onUseMyLocation
                 )
 
                 uiState.isLoading -> Box(
@@ -152,8 +159,12 @@ fun HomeScreen(
 @Composable
 private fun MyLocationCard(
     city: FavoriteCity,
+    isDefault: Boolean,
+    isLocating: Boolean,
+    locationMessage: String?,
     weather: WeatherResponse,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onUseMyLocation: () -> Unit
 ) {
     val current = weather.current
     val condition = WeatherCondition.fromCode(current.weatherCode)
@@ -190,7 +201,7 @@ private fun MyLocationCard(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        "${city.name} · varsayılan",
+                        if (isDefault) "${city.name} · varsayılan" else city.name,
                         color = Color.White,
                         fontSize = 24.sp,
                         fontWeight = FontWeight.SemiBold
@@ -208,7 +219,39 @@ private fun MyLocationCard(
                     color = Color.White.copy(alpha = 0.85f),
                     fontSize = 16.sp
                 )
-                Spacer(Modifier.height(16.dp))
+                if (isDefault) {
+                    if (isLocating) {
+                        Row(
+                            modifier = Modifier.padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CircularProgressIndicator(
+                                color = Color.White,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text("Konum alınıyor…", color = Color.White, fontSize = 14.sp)
+                        }
+                    } else {
+                        TextButton(
+                            onClick = onUseMyLocation,
+                            contentPadding = PaddingValues(horizontal = 0.dp)
+                        ) {
+                            Text("📍 Konumumu kullan", color = Color.White, fontSize = 14.sp)
+                        }
+                    }
+                    if (locationMessage != null && !isLocating) {
+                        Text(
+                            locationMessage,
+                            color = Color(0xFFFFD6A5),
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                    }
+                } else {
+                    Spacer(Modifier.height(16.dp))
+                }
                 Text(
                     advice,
                     color = Color.White,
@@ -252,4 +295,4 @@ private fun EscapeEntryCard(badWeather: Boolean, onClick: () -> Unit) {
         }
         Text("›", color = Color.White, fontSize = 24.sp)
     }
-}
+}

@@ -40,6 +40,7 @@ import com.example.myfirstapplication.ui.components.glass
 import com.example.myfirstapplication.ui.util.EscapeAdvisor
 import com.example.myfirstapplication.ui.util.EscapeResult
 import com.example.myfirstapplication.ui.util.TripFilter
+import com.example.myfirstapplication.ui.util.TripMode
 import com.example.myfirstapplication.ui.util.WeatherCondition
 import com.example.myfirstapplication.ui.viewmodel.EscapeUiState
 
@@ -47,8 +48,10 @@ import com.example.myfirstapplication.ui.viewmodel.EscapeUiState
 fun EscapeScreen(
     uiState: EscapeUiState,
     filter: TripFilter,
+    mode: TripMode,
     originName: String,
     onFilterChange: (TripFilter) -> Unit,
+    onModeChange: (TripMode) -> Unit,
     onOptionClick: (Destination) -> Unit,
     onBack: () -> Unit,
     onRetry: () -> Unit
@@ -85,11 +88,26 @@ fun EscapeScreen(
                     }
                 }
 
+                is EscapeUiState.NoRoutes -> Box(
+                    modifier = Modifier.fillMaxSize().padding(32.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "$originName yakınında önerebileceğim bir kaçamak yok.\n" +
+                                "Şimdilik yalnızca Türkiye'deki yerleri biliyorum 🗺️",
+                        color = Color.White,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 22.sp
+                    )
+                }
+
                 is EscapeUiState.Success -> EscapeContent(
                     result = uiState.result,
                     filter = filter,
+                    mode = mode,
                     originName = originName,
                     onFilterChange = onFilterChange,
+                    onModeChange = onModeChange,
                     onOptionClick = onOptionClick
                 )
             }
@@ -101,11 +119,14 @@ fun EscapeScreen(
 private fun EscapeContent(
     result: EscapeResult,
     filter: TripFilter,
+    mode: TripMode,
     originName: String,
     onFilterChange: (TripFilter) -> Unit,
+    onModeChange: (TripMode) -> Unit,
     onOptionClick: (Destination) -> Unit
 ) {
-    val options = remember(result, filter) { EscapeAdvisor.forFilter(result, filter) }
+    val evaluation = remember(result, filter, mode) { EscapeAdvisor.evaluate(result, filter, mode) }
+    val options = evaluation.options
 
     Column(
         modifier = Modifier
@@ -121,13 +142,30 @@ private fun EscapeContent(
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            EscapeAdvisor.headline(originName, result.originScore, options.firstOrNull()),
+            EscapeAdvisor.headline(originName, filter, mode, evaluation),
             color = Color.White.copy(alpha = 0.9f),
             fontSize = 15.sp,
             lineHeight = 22.sp
         )
 
         Spacer(Modifier.height(16.dp))
+
+        // Ne arıyorsun: güneş mi kar mı?
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            TripMode.entries.forEach { m ->
+                FilterPill(
+                    label = m.label,
+                    selected = m == mode,
+                    onClick = { onModeChange(m) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -168,12 +206,18 @@ private fun EscapeContent(
         Spacer(Modifier.height(16.dp))
 
         if (options.isEmpty()) {
-            Text("Bu aralıkta rota bulunamadı.", color = Color.White)
+            Text(
+                if (mode == TripMode.SNOW) "Bu aralıkta karlı bir yer bulunamadı. " +
+                        "Diğer süre aralığına bakmayı dene ❄️"
+                else "Bu aralıkta rota bulunamadı.",
+                color = Color.White
+            )
         }
         options.forEach { option ->
             EscapeCard(
                 option = option,
-                originScore = result.originScore,
+                mode = mode,
+                originScore = evaluation.originScore,
                 onClick = { onOptionClick(option.destination) }
             )
             Spacer(Modifier.height(12.dp))
@@ -204,4 +248,4 @@ private fun FilterPill(
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 10.dp)
     )
-}
+}

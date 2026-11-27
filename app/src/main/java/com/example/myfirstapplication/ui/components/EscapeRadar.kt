@@ -39,6 +39,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.myfirstapplication.ui.util.EscapeOption
+import com.example.myfirstapplication.ui.util.TripMode
 import com.example.myfirstapplication.ui.util.WeatherCondition
 import com.example.myfirstapplication.ui.util.durationLabel
 import kotlin.math.cos
@@ -134,14 +135,15 @@ fun EscapeRadarView(
 @Composable
 fun EscapeCard(
     option: EscapeOption,
+    mode: TripMode,
     originScore: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(20.dp)
-    val destCondition = WeatherCondition.fromCode(option.destWeather.current.weatherCode)
-    val midCondition = WeatherCondition.fromCode(option.midWeather.current.weatherCode)
-    val isDay = option.destWeather.current.isDay != 0
+    val destCondition = option.dest.condition
+    val midCondition = option.mid.condition
+    val isDay = option.dest.isDay
     val colors = palette(destCondition, isDay)
     val gain = option.score - originScore
 
@@ -187,7 +189,7 @@ fun EscapeCard(
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        "${option.destWeather.current.temperature.roundToInt()}°",
+                        "${option.dest.temperature.roundToInt()}°",
                         color = Color.White,
                         fontSize = 28.sp,
                         fontWeight = FontWeight.Light
@@ -207,8 +209,8 @@ fun EscapeCard(
             Spacer(Modifier.height(10.dp))
 
             Text(
-                "Yolda: ${midCondition.label} ${option.midWeather.current.temperature.roundToInt()}°" +
-                        "  →  Varışta: ${destCondition.label}",
+                "${option.dayLabel} · Yolda: ${midCondition.label} " +
+                        "${option.mid.temperature.roundToInt()}°  →  Varışta: ${destCondition.label}",
                 color = Color.White,
                 fontSize = 12.sp,
                 modifier = Modifier
@@ -217,7 +219,24 @@ fun EscapeCard(
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             )
 
-            if (gain >= 1) {
+            if (mode == TripMode.SNOW) {
+                Spacer(Modifier.height(6.dp))
+                val fresh = option.dest.recentSnowCm.roundToInt()
+                Text(
+                    "❄️ ${option.dest.totalSnowCm.roundToInt()} cm kar" +
+                            (if (fresh >= 1) " · $fresh cm taze" else ""),
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                if (midCondition == WeatherCondition.SNOW || midCondition == WeatherCondition.STORM) {
+                    Text(
+                        "⚠️ Yolda kar var, kış lastiği ve zincir şart",
+                        color = Color(0xFFFFD6A5),
+                        fontSize = 12.sp
+                    )
+                }
+            } else if (gain >= 1) {
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "Bulunduğun yere göre +$gain puan daha güzel ✨",
@@ -227,4 +246,4 @@ fun EscapeCard(
             }
         }
     }
-}
+}

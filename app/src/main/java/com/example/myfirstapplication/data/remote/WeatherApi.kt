@@ -23,11 +23,13 @@ interface WeatherApi {
         @Query("latitude") latitudes: String,
         @Query("longitude") longitudes: String,
         @Query("current") current: String =
-            "temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation,is_day",
+            "temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation,is_day," +
+                    "snow_depth",
         @Query("daily") daily: String =
-            "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+            "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max," +
+                    "snowfall_sum,apparent_temperature_max,apparent_temperature_min,wind_speed_10m_max",
         @Query("timezone") timezone: String = "auto",
-        @Query("forecast_days") forecastDays: Int = 1
+        @Query("forecast_days") forecastDays: Int = 7   // hafta sonunu da görebilmek için
     ): List<WeatherResponse>
 
-}
+}

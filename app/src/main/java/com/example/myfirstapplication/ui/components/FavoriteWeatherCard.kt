@@ -24,6 +24,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.myfirstapplication.ui.util.WeatherCondition
+import com.example.myfirstapplication.ui.util.temperatureColor
+import com.example.myfirstapplication.ui.util.temperatureLabel
+import androidx.compose.ui.graphics.lerp
 import com.example.myfirstapplication.ui.viewmodel.FavoriteWeather
 import kotlin.math.roundToInt
 
@@ -38,6 +41,8 @@ fun FavoriteWeatherCard(
     val condition = weather?.let { WeatherCondition.fromCode(it.current.weatherCode) }
     val isDay = weather?.current?.isDay != 0
     val colors = palette(condition, isDay)
+    // Kartın sol tarafı sıcaklığa göre renklenir: -41° ile 13° aynı görünmesin
+    val tempTint = weather?.let { temperatureColor(it.current.temperature) } ?: colors.top
 
     Card(
         onClick = onClick,
@@ -47,8 +52,12 @@ fun FavoriteWeatherCard(
             .fillMaxWidth()
             .clip(shape)
             .background(
-                Brush.linearGradient(
-                    listOf(colors.top.copy(alpha = 0.9f), colors.bottom.copy(alpha = 0.9f))
+                Brush.horizontalGradient(
+                    listOf(
+                        lerp(tempTint, Color.Black, 0.2f).copy(alpha = 0.95f),
+                        lerp(tempTint, colors.bottom, 0.6f).copy(alpha = 0.9f),
+                        colors.bottom.copy(alpha = 0.9f)
+                    )
                 )
             )
             .border(1.dp, Color.White.copy(alpha = 0.25f), shape)
@@ -80,7 +89,7 @@ fun FavoriteWeatherCard(
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            condition.label,
+                            "${condition.label} · ${temperatureLabel(weather.current.temperature)}",
                             color = Color.White.copy(alpha = 0.85f),
                             fontSize = 14.sp
                         )
@@ -103,4 +112,4 @@ fun FavoriteWeatherCard(
             }
         }
     }
-}
+}
