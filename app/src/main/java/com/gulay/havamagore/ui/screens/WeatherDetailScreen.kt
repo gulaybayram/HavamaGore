@@ -243,7 +243,7 @@ private fun WeatherContent(cityName: String, weather: WeatherResponse, offlineSi
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                InfoItem("Rüzgar", "${current.windSpeed.roundToInt()} km/s")
+                InfoItem("Rüzgar", "${current.windSpeed.roundToInt()} km/sa")
                 InfoItem("Yağış ihtimali", "%$todayRain")
                 InfoItem(
                     "Bugün",

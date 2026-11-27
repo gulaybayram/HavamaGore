@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MyFirstApplication"
+rootProject.name = "HavamaGore"
 include(":app")
