@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.example.myfirstapplication.data.model.WeatherResponse
 import com.example.myfirstapplication.ui.components.ActivityPanel
 import com.example.myfirstapplication.ui.components.ActivityTrigger
+import com.example.myfirstapplication.ui.components.DailyForecastList
 import com.example.myfirstapplication.ui.components.HourlyStrip
 import com.example.myfirstapplication.ui.components.WeatherBackground
 import com.example.myfirstapplication.ui.components.WeatherIllustration
@@ -246,22 +247,7 @@ private fun WeatherContent(cityName: String, weather: WeatherResponse) {
         GlassCard {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text("Önümüzdeki 7 gün", color = Color.White, fontWeight = FontWeight.Medium)
-                daily.time.indices.forEach { i ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(dayLabel(i, daily.time[i]), color = Color.White)
-                        Text(
-                            WeatherCondition.fromCode(daily.weatherCode[i]).label,
-                            color = Color.White.copy(alpha = 0.8f)
-                        )
-                        Text(
-                            "${daily.tempMin[i].roundToInt()}° / ${daily.tempMax[i].roundToInt()}°",
-                            color = Color.White
-                        )
-                    }
-                }
+                DailyForecastList(daily = daily)
             }
         }
 
@@ -283,10 +269,4 @@ private fun InfoItem(label: String, value: String) {
         Text(label, color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
         Text(value, color = Color.White, fontWeight = FontWeight.Medium)
     }
-}
-
-private fun dayLabel(index: Int, isoDate: String): String = when (index) {
-    0 -> "Bugün"
-    1 -> "Yarın"
-    else -> "${isoDate.substring(8, 10)}.${isoDate.substring(5, 7)}"
 }
