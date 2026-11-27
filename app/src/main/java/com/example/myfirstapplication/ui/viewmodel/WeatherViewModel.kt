@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.myfirstapplication.data.local.FavoritesStore
+import com.example.myfirstapplication.data.local.WeatherCache
 import com.example.myfirstapplication.data.model.FavoriteCity
 import com.example.myfirstapplication.data.model.WeatherResponse
 import com.example.myfirstapplication.data.repository.WeatherRepository
@@ -15,7 +16,7 @@ import kotlinx.coroutines.launch
 
 class WeatherViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repository = WeatherRepository()
+    private val repository = WeatherRepository(WeatherCache.get(application))
     private val store = FavoritesStore.get(application)
 
     private val _uiState = MutableStateFlow<WeatherUiState>(WeatherUiState.Loading)
@@ -45,7 +46,9 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             _uiState.value = WeatherUiState.Loading
             repository.getForecast(lat, lon).fold(
-                onSuccess = { _uiState.value = WeatherUiState.Success(it) },
+                onSuccess = {
+                    _uiState.value = WeatherUiState.Success(it.weather, it.updatedAt, it.isCached)
+                },
                 onFailure = { e ->
                     _uiState.value = WeatherUiState.Error(
                         if (e is IOException) "İnternet bağlantını kontrol et."
@@ -55,4 +58,4 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
             )
         }
     }
-}
+}

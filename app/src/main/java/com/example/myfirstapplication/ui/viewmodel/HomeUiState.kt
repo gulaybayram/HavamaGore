@@ -17,5 +17,8 @@ data class HomeUiState(
     val locationMessage: String? = null,     // konum alınamadıysa sebebi
     val myLocation: WeatherResponse? = null,
     val favorites: List<FavoriteWeather> = emptyList(),
-    val hasError: Boolean = false
+    val hasError: Boolean = false,
+    val isOffline: Boolean = false,          // internet yok, kayıtlı veri gösteriliyor
+    val updatedAt: Long? = null,             // gösterilen verinin alındığı an
+    val isRefreshing: Boolean = false        // aşağı çekip yenileme sürüyor
 )

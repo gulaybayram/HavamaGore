@@ -27,6 +27,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import com.example.myfirstapplication.data.model.FavoriteCity
 import com.example.myfirstapplication.data.model.WeatherResponse
 import com.example.myfirstapplication.ui.components.FavoriteWeatherCard
+import com.example.myfirstapplication.ui.components.OfflineBanner
 import com.example.myfirstapplication.ui.components.WeatherBackground
 import com.example.myfirstapplication.ui.util.WeatherAdvisor
 import com.example.myfirstapplication.ui.util.WeatherCondition
@@ -50,6 +53,7 @@ import com.example.myfirstapplication.ui.components.glass
 
 import androidx.compose.foundation.clickable
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     uiState: HomeUiState,
@@ -57,7 +61,8 @@ fun HomeScreen(
     onUseMyLocation: () -> Unit,
     onEscapeClick: () -> Unit,
     onCityClick: (FavoriteCity) -> Unit,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    onRefresh: () -> Unit
 ) {
     val myWeather = uiState.myLocation
     val myLocation = uiState.location
@@ -65,93 +70,104 @@ fun HomeScreen(
     val isDay = myWeather?.current?.isDay != 0
 
     WeatherBackground(condition = condition, isDay = isDay) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 8.dp)
+        // Aşağı çekince yenile
+        PullToRefreshBox(
+            isRefreshing = uiState.isRefreshing,
+            onRefresh = onRefresh,
+            modifier = Modifier.fillMaxSize().statusBarsPadding()
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 8.dp)
             ) {
-                Text(
-                    "Hava Durumu",
-                    color = Color.White,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                IconButton(onClick = onSearchClick) {
-                    Icon(Icons.Filled.Search, contentDescription = "Şehir ara", tint = Color.White)
-                }
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            when {
-                myWeather != null -> MyLocationCard(
-                    city = myLocation,
-                    isDefault = uiState.isDefaultLocation,
-                    isLocating = uiState.isLocating,
-                    locationMessage = uiState.locationMessage,
-                    weather = myWeather,
-                    onClick = { onCityClick(myLocation) },
-                    onUseMyLocation = onUseMyLocation
-                )
-
-                uiState.isLoading -> Box(
-                    modifier = Modifier.fillMaxWidth().height(220.dp),
-                    contentAlignment = Alignment.Center
-                ) { CircularProgressIndicator(color = Color.White) }
-
-                else -> Column(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("İnternet bağlantını kontrol et.", color = Color.White)
-                    Button(onClick = onRetry, modifier = Modifier.padding(top = 12.dp)) {
-                        Text("Tekrar dene")
+                    Text(
+                        "Hava Durumu",
+                        color = Color.White,
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    IconButton(onClick = onSearchClick) {
+                        Icon(Icons.Filled.Search, contentDescription = "Şehir ara", tint = Color.White)
                     }
                 }
-            }
 
-            if (myWeather != null) {
-                Spacer(Modifier.height(12.dp))
-                EscapeEntryCard(
-                    badWeather = condition != WeatherCondition.CLEAR,
-                    onClick = onEscapeClick
-                )
-            }
-
-            Spacer(Modifier.height(28.dp))
-
-            Text(
-                "Favorilerim",
-                color = Color.White,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Medium
-            )
-            Spacer(Modifier.height(12.dp))
-
-            if (uiState.favorites.isEmpty()) {
-                Text(
-                    "Henüz favori şehrin yok. Sağ üstten şehir ara, " +
-                            "detay ekranında ♡ simgesine dokunup ekle.",
-                    color = Color.White.copy(alpha = 0.8f)
-                )
-            } else {
-                uiState.favorites.forEach { item ->
-                    FavoriteWeatherCard(
-                        item = item,
-                        onClick = { onCityClick(item.city) }
-                    )
-                    Spacer(Modifier.height(12.dp))
+                if (uiState.isOffline) {
+                    Spacer(Modifier.height(4.dp))
+                    OfflineBanner(updatedAt = uiState.updatedAt)
                 }
-            }
 
-            Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(12.dp))
+
+                when {
+                    myWeather != null -> MyLocationCard(
+                        city = myLocation,
+                        isDefault = uiState.isDefaultLocation,
+                        isLocating = uiState.isLocating,
+                        locationMessage = uiState.locationMessage,
+                        weather = myWeather,
+                        onClick = { onCityClick(myLocation) },
+                        onUseMyLocation = onUseMyLocation
+                    )
+
+                    uiState.isLoading -> Box(
+                        modifier = Modifier.fillMaxWidth().height(220.dp),
+                        contentAlignment = Alignment.Center
+                    ) { CircularProgressIndicator(color = Color.White) }
+
+                    else -> Column(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text("İnternet bağlantını kontrol et.", color = Color.White)
+                        Button(onClick = onRetry, modifier = Modifier.padding(top = 12.dp)) {
+                            Text("Tekrar dene")
+                        }
+                    }
+                }
+
+                if (myWeather != null) {
+                    Spacer(Modifier.height(12.dp))
+                    EscapeEntryCard(
+                        badWeather = condition != WeatherCondition.CLEAR,
+                        onClick = onEscapeClick
+                    )
+                }
+
+                Spacer(Modifier.height(28.dp))
+
+                Text(
+                    "Favorilerim",
+                    color = Color.White,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Spacer(Modifier.height(12.dp))
+
+                if (uiState.favorites.isEmpty()) {
+                    Text(
+                        "Henüz favori şehrin yok. Sağ üstten şehir ara, " +
+                                "detay ekranında ♡ simgesine dokunup ekle.",
+                        color = Color.White.copy(alpha = 0.8f)
+                    )
+                } else {
+                    uiState.favorites.forEach { item ->
+                        FavoriteWeatherCard(
+                            item = item,
+                            onClick = { onCityClick(item.city) }
+                        )
+                        Spacer(Modifier.height(12.dp))
+                    }
+                }
+
+                Spacer(Modifier.height(24.dp))
+            }
         }
     }
 }

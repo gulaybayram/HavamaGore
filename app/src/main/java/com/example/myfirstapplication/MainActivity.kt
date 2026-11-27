@@ -76,7 +76,8 @@ class MainActivity : ComponentActivity() {
                             onCityClick = { city: FavoriteCity ->
                                 navController.openWeather(city.latitude, city.longitude, city.name)
                             },
-                            onRetry = viewModel::retry
+                            onRetry = viewModel::retry,
+                            onRefresh = viewModel::refresh
                         )
                     }
 

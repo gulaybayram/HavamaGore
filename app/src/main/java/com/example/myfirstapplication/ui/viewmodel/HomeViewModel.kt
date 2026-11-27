@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.myfirstapplication.data.local.FavoritesStore
+import com.example.myfirstapplication.data.local.WeatherCache
 import com.example.myfirstapplication.data.location.LocationRepository
 import com.example.myfirstapplication.data.location.LocationStatus
 import com.example.myfirstapplication.data.location.UserLocation
@@ -24,7 +25,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val store = FavoritesStore.get(application)
     private val locationRepo = LocationRepository.get(application)
-    private val repository = WeatherRepository()
+    private val repository = WeatherRepository(WeatherCache.get(application))
 
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -59,6 +60,15 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun retry() {
         viewModelScope.launch { load(store.favorites.value, locationRepo.location.value) }
+    }
+
+    /** Aşağı çekip yenileme */
+    fun refresh() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isRefreshing = true) }
+            load(store.favorites.value, locationRepo.location.value)
+            _uiState.update { it.copy(isRefreshing = false) }
+        }
     }
 
     private fun refreshLocation() {
@@ -104,14 +114,19 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             val homeResult = home.await()
             val favResults = favs.awaitAll()
 
+            val homeForecast = homeResult.getOrNull()
             _uiState.update {
                 it.copy(
                     isLoading = false,
-                    myLocation = homeResult.getOrNull(),
+                    myLocation = homeForecast?.weather,
                     favorites = favResults.map { (city, result) ->
-                        FavoriteWeather(city, result.getOrNull())
+                        FavoriteWeather(city, result.getOrNull()?.weather)
                     },
-                    hasError = homeResult.isFailure
+                    hasError = homeResult.isFailure,
+                    // Konumun ya da favorilerden biri kayıttan geldiyse çevrimdışıyız
+                    isOffline = homeForecast?.isCached == true ||
+                            favResults.any { (_, r) -> r.getOrNull()?.isCached == true },
+                    updatedAt = homeForecast?.updatedAt
                 )
             }
         }

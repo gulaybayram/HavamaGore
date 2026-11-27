@@ -42,6 +42,7 @@ import com.example.myfirstapplication.ui.components.ActivityPanel
 import com.example.myfirstapplication.ui.components.ActivityTrigger
 import com.example.myfirstapplication.ui.components.DailyForecastList
 import com.example.myfirstapplication.ui.components.HourlyStrip
+import com.example.myfirstapplication.ui.components.OfflineBanner
 import com.example.myfirstapplication.ui.components.WeatherBackground
 import com.example.myfirstapplication.ui.components.WeatherIllustration
 import com.example.myfirstapplication.ui.components.glass
@@ -112,7 +113,11 @@ fun WeatherDetailScreen(
                     }
                 }
 
-                is WeatherUiState.Success -> WeatherContent(cityName, uiState.weather)
+                is WeatherUiState.Success -> WeatherContent(
+                    cityName = cityName,
+                    weather = uiState.weather,
+                    offlineSince = if (uiState.isCached) uiState.updatedAt else null
+                )
             }
         }
 
@@ -152,7 +157,7 @@ fun WeatherDetailScreen(
 }
 
 @Composable
-private fun WeatherContent(cityName: String, weather: WeatherResponse) {
+private fun WeatherContent(cityName: String, weather: WeatherResponse, offlineSince: Long?) {
     val current = weather.current
     val daily = weather.daily
     val condition = WeatherCondition.fromCode(current.weatherCode)
@@ -194,6 +199,11 @@ private fun WeatherContent(cityName: String, weather: WeatherResponse) {
                     color = Color.White.copy(alpha = 0.8f)
                 )
             }
+        }
+
+        if (offlineSince != null) {
+            Spacer(Modifier.height(12.dp))
+            OfflineBanner(updatedAt = offlineSince)
         }
 
         Spacer(Modifier.height(16.dp))
