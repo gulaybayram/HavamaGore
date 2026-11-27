@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.myfirstapplication"
+    namespace = "com.gulay.havamagore"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.myfirstapplication"
+        applicationId = "com.gulay.havamagore"
         minSdk = 24
         targetSdk = 37
         versionCode = 1
