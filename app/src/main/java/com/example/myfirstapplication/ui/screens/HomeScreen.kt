@@ -88,7 +88,7 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "Hava Durumu",
+                        "Havama Göre",
                         color = Color.White,
                         fontSize = 28.sp,
                         fontWeight = FontWeight.SemiBold
