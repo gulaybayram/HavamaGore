@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.example.myfirstapplication.data.model.WeatherResponse
 import com.example.myfirstapplication.ui.components.ActivityPanel
 import com.example.myfirstapplication.ui.components.ActivityTrigger
+import com.example.myfirstapplication.ui.components.HourlyStrip
 import com.example.myfirstapplication.ui.components.WeatherBackground
 import com.example.myfirstapplication.ui.components.WeatherIllustration
 import com.example.myfirstapplication.ui.components.glass
@@ -208,6 +209,23 @@ private fun WeatherContent(cityName: String, weather: WeatherResponse) {
         )
 
         Spacer(Modifier.height(24.dp))
+
+        // Önümüzdeki 24 saat: "öğleden sonra yağacak mı?" sorusunun cevabı
+        weather.hourly?.let { hourly ->
+            GlassCard {
+                Column(modifier = Modifier.padding(vertical = 16.dp)) {
+                    Text(
+                        "Saatlik tahmin",
+                        color = Color.White,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    HourlyStrip(hourly = hourly, currentTime = current.time)
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
 
         GlassCard {
             Row(

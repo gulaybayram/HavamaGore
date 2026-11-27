@@ -4,10 +4,12 @@ import com.google.gson.annotations.SerializedName
 
 data class WeatherResponse(
     val current: CurrentWeather,
-    val daily: DailyWeather
+    val daily: DailyWeather,
+    val hourly: HourlyWeather? = null   // yalnızca detay ekranı isteğinde gelir
 )
 
 data class CurrentWeather(
+    val time: String? = null,   // "2026-11-27T11:15" (yerel saat)
     @SerializedName("temperature_2m") val temperature: Double,
     @SerializedName("apparent_temperature") val feelsLike: Double,
     @SerializedName("weather_code") val weatherCode: Int,
@@ -29,4 +31,12 @@ data class DailyWeather(
     @SerializedName("apparent_temperature_max") val feelsMax: List<Double?>? = null,
     @SerializedName("apparent_temperature_min") val feelsMin: List<Double?>? = null,
     @SerializedName("wind_speed_10m_max") val windMax: List<Double?>? = null
-)
+)
+
+data class HourlyWeather(
+    val time: List<String>,
+    @SerializedName("temperature_2m") val temperature: List<Double>,
+    @SerializedName("weather_code") val weatherCode: List<Int>,
+    @SerializedName("precipitation_probability") val rainProbability: List<Int?>,
+    @SerializedName("is_day") val isDay: List<Int>
+)

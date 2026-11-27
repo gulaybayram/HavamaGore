@@ -3,12 +3,14 @@ package com.example.myfirstapplication.ui.util
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 
-// Sıcaklık -> renk skalası (soğuk mor/mavi ... sıcak turuncu/kırmızı)
+// Sıcaklık -> renk skalası, "gün batımı" tonları:
+// dondurucu mor -> soğuk mavi -> ılık leylak/gül -> sıcak turuncu -> çok sıcak kırmızı
+// (Yeşil bilerek yok: aradaki geçişler de yeşile kaymasın diye mavi->leylak->turuncu sırası)
 private val stops = listOf(
     -30.0 to Color(0xFF6A4CC9),
     -10.0 to Color(0xFF3A7BD5),
-    5.0 to Color(0xFF2B9EB3),
-    15.0 to Color(0xFF2A9D8F),
+    5.0 to Color(0xFF4A90C8),
+    15.0 to Color(0xFFA8679E),
     25.0 to Color(0xFFE9963E),
     35.0 to Color(0xFFD64545)
 )
